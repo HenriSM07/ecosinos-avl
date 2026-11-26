@@ -1,0 +1,35 @@
+# dependências
+node_modules/
+
+# builds
+dist/
+build/
+.next/
+out/
+web-build/
+
+# variáveis de ambiente (nunca versionar segredos)
+.env
+.env.*
+!.env.example
+
+# Expo / React Native
+.expo/
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# logs e caches
+*.log
+npm-debug.log*
+*.tsbuildinfo
+.cache/
+
+# sistema e editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
