@@ -27,7 +27,6 @@ function userIdOf(s: Session): string {
 }
 
 const devKey = (d: TelemetryDevice) => `${d.userId}|${d.deviceId}`;
-/** ID usado na consulta: o ID de instalação do app, ou o ID do usuário para pontos antigos sem identificador. */
 const queryIdOf = (d: TelemetryDevice) => (d.deviceId && d.deviceId !== "desconhecido" ? d.deviceId : d.userId);
 const devLabel = (d: TelemetryDevice) => {
   const app = !d.deviceId || d.deviceId === "desconhecido" ? "(sem ID)" : String(d.deviceId).slice(0, 8);
@@ -64,18 +63,15 @@ export default function TrackingPage() {
     setStatus("err"); setMsg(fallback);
   }, [logout]);
 
-  // sessão
   useEffect(() => {
     const s = loadSession();
     if (!s?.token) { router.replace("/login"); return; }
     setSession(s);
   }, [router]);
 
-  // pontos de coleta + relógio
   useEffect(() => { getCollectionPoints().then(setCps).catch(() => setMsg("Não foi possível carregar os pontos de coleta.")); }, []);
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
 
-  // dispositivos que já enviaram telemetria
   useEffect(() => {
     if (!session) return;
     getDevices(session.token)
@@ -89,7 +85,7 @@ export default function TrackingPage() {
       })
       .catch((e) => {
         if (e?.message === "UNAUTHORIZED") { logout(); return; }
-        setDevicesFailed(true); setManualId(userIdOf(session)); // backend sem a rota /telemetry/devices
+        setDevicesFailed(true); setManualId(userIdOf(session));
       });
   }, [session, logout]);
 
@@ -98,7 +94,6 @@ export default function TrackingPage() {
     return manualId;
   }, [devices, sel, manualId]);
 
-  // ---- modo ao vivo: polling ----
   useEffect(() => {
     if (mode !== "live" || !session || !queryId) return;
     let cancelled = false;
@@ -115,7 +110,6 @@ export default function TrackingPage() {
     return () => { cancelled = true; clearInterval(t); };
   }, [mode, session, queryId, handleError]);
 
-  // ---- modo replay: carrega todo o histórico e separa em trajetos ----
   const loadTrips = useCallback(async () => {
     if (!session || !queryId) return;
     setLoadingTrips(true); setPlaying(false);
@@ -134,7 +128,6 @@ export default function TrackingPage() {
   const trip = useMemo(() => trips.find((t) => t.id === tripId) ?? null, [trips, tripId]);
   const replay = trip?.points ?? [];
 
-  // replay: avanço automático
   useEffect(() => {
     if (mode !== "replay" || !playing) return;
     const t = setInterval(() => {
@@ -145,7 +138,6 @@ export default function TrackingPage() {
 
   const selectTrip = (id: string) => { setTripId(id); setIdx(0); setPlaying(false); setFitTick((n) => n + 1); };
 
-  // ---- dados exibidos ----
   const shown: TelemetryPoint[] = mode === "live" ? live : replay.slice(0, idx + 1);
   const vehicle = mode === "live" ? live[live.length - 1] ?? null : replay[idx] ?? null;
   const playedSegs = useMemo(() => segments(shown), [shown]);

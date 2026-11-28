@@ -41,8 +41,8 @@ function Fit({ points, signal }: { points: [number, number][]; signal: string })
 
 export interface MapViewProps {
   collectionPoints: CollectionPoint[];
-  played: Segment[];          // trecho já percorrido (azul; laranja = pontos sincronizados em lote)
-  remaining: [number, number][]; // trecho que ainda vai ser reproduzido (cinza)
+  played: Segment[];
+  remaining: [number, number][];
   vehicle: TelemetryPoint | null;
   start: TelemetryPoint | null;
   end: TelemetryPoint | null;

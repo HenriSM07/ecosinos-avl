@@ -6,19 +6,19 @@ import { API_BASE_URL as baseUrl } from "@/utils/config/apiConfig";
 
 const QUEUE_KEY = "@ecosinos_telemetry_queue";
 const DEVICE_ID_KEY = "@ecosinos_device_id";
-const SEND_TIMEOUT_MS = 3000; // tempo máximo de espera antes de considerar "offline"
-const CAPTURE_INTERVAL_MS = 2000; // intervalo mínimo entre capturas de posição
-const CAPTURE_DISTANCE_M = 3; // distância mínima (m) para gerar uma nova captura
-const SYNC_INTERVAL_MS = 8000; // tentativa periódica de sincronizar o buffer local
+const SEND_TIMEOUT_MS = 3000;
+const CAPTURE_INTERVAL_MS = 2000;
+const CAPTURE_DISTANCE_M = 3;
+const SYNC_INTERVAL_MS = 8000;
 
 export interface TelemetryPoint {
   lat: number;
   lng: number;
-  speed: number | null; // m/s (conforme retornado pelo GPS nativo)
+  speed: number | null;
   accuracy: number | null;
-  heading: number | null; // graus (0-360), direção do movimento (bússola via GPS)
-  deviceId: string; // identificador estável desta instalação do app
-  capturedAt: number; // epoch ms
+  heading: number | null;
+  deviceId: string;
+  capturedAt: number;
 }
 
 export type TelemetryEventKind = "sent" | "buffered" | "synced" | "info" | "error";
@@ -45,7 +45,6 @@ async function appendToQueue(point: TelemetryPoint): Promise<number> {
   return current.length;
 }
 
-/** Gera um UUID v4 simples, sem depender de nenhum módulo nativo extra. */
 function generateDeviceId(): string {
   return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
     const r = (Math.random() * 16) | 0;
@@ -54,7 +53,6 @@ function generateDeviceId(): string {
   });
 }
 
-/** Recupera (ou cria, no primeiro uso) um ID estável para esta instalação do app. */
 async function getOrCreateDeviceId(): Promise<string> {
   const existing = await AsyncStorage.getItem(DEVICE_ID_KEY);
   if (existing) return existing;
@@ -63,7 +61,6 @@ async function getOrCreateDeviceId(): Promise<string> {
   return id;
 }
 
-/** POST com timeout curto: se o backend não responder rápido, tratamos como offline. */
 async function postWithTimeout(path: string, body: unknown): Promise<boolean> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), SEND_TIMEOUT_MS);
@@ -83,18 +80,6 @@ async function postWithTimeout(path: string, body: unknown): Promise<boolean> {
   }
 }
 
-/**
- * Hook responsável pela captura e envio de telemetria (posição + velocidade)
- * do aplicativo móvel, conforme a Seção 5 (Protótipo) do artigo do EcoSinos:
- *  - RF02: captura periódica de posição/velocidade via GPS nativo do smartphone;
- *  - RF03: transmissão em tempo real ao backend quando há conexão de dados;
- *  - RF04: armazenamento local quando não há conexão, com sincronização em lote
- *          assim que a conectividade é restabelecida.
- *
- * Endpoints esperados no backend (a implementar):
- *  - POST /api/telemetry        -> um ponto, modo tempo real
- *  - POST /api/telemetry/batch  -> { points: TelemetryPoint[] }, modo sincronização
- */
 export function useTelemetry() {
   const [isTracking, setIsTracking] = useState(false);
   const [lastPoint, setLastPoint] = useState<TelemetryPoint | null>(null);
@@ -117,7 +102,6 @@ export function useTelemetry() {
     setPendingCount(queue.length);
   }, []);
 
-  /** Tenta esvaziar o buffer local em lote (RF04 - sincronização posterior). */
   const trySyncQueue = useCallback(async () => {
     const queue = await readQueue();
     if (queue.length === 0) return;
@@ -128,10 +112,8 @@ export function useTelemetry() {
       setPendingCount(0);
       pushEvent("synced", `${queue.length} ponto(s) sincronizado(s) com o backend.`);
     }
-    // se falhar, mantém o buffer intacto e tenta novamente no próximo ciclo
   }, [pushEvent]);
 
-  /** Processa uma nova leitura de posição: envia em tempo real ou armazena localmente. */
   const handleNewPosition = useCallback(
     async (location: Location.LocationObject) => {
       const point: TelemetryPoint = {

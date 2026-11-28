@@ -9,6 +9,7 @@ export interface ITelemetryPoint extends Document {
   accuracy: number | null;
   heading: number | null;
   capturedAt: Date;
+  origin?: "realtime" | "batch";
   createdAt: Date;
 }
 
@@ -22,6 +23,7 @@ const TelemetryPointSchema = new Schema<ITelemetryPoint>(
     accuracy: { type: Number, default: null },
     heading: { type: Number, default: null },
     capturedAt: { type: Date, required: true },
+    origin: { type: String, enum: ["realtime", "batch"] },
   },
   { timestamps: true }
 );

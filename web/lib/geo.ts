@@ -1,13 +1,12 @@
 import type { TelemetryPoint } from "./api";
 
-/** Pontos recebidos pelo backend com mais de 10 s de atraso em relação à captura (sincronização em lote). */
 export const BATCH_LAG_MS = 10_000;
-/** Intervalo sem pontos que separa um trajeto do seguinte. */
 export const TRIP_GAP_MS = 5 * 60_000;
 
 const t = (iso: string) => new Date(iso).getTime();
 
 export function isDelayed(p: TelemetryPoint): boolean {
+  if (p.origin) return p.origin === "batch";
   return !!p.createdAt && t(p.createdAt) - t(p.capturedAt) > BATCH_LAG_MS;
 }
 
@@ -59,12 +58,11 @@ export function buildTrips(sorted: TelemetryPoint[], gapMs = TRIP_GAP_MS): Trip[
         delayed: points.filter(isDelayed).length,
       };
     })
-    .sort((a, b) => b.start - a.start); // mais recente primeiro
+    .sort((a, b) => b.start - a.start);
 }
 
 export interface Segment { pos: [number, number][]; delayed: boolean }
 
-/** Divide o trajeto em trechos; os pontos que chegaram em lote (atrasados) formam trechos destacados. */
 export function segments(pts: TelemetryPoint[]): Segment[] {
   if (pts.length < 2) return [];
   const out: Segment[] = [];

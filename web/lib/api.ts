@@ -5,12 +5,13 @@ export interface TelemetryPoint {
   _id: string;
   lat: number;
   lng: number;
-  speed: number | null; // m/s
-  heading: number | null; // graus
+  speed: number | null;
+  heading: number | null;
   accuracy: number | null;
   deviceId?: string;
-  capturedAt: string; // quando o celular capturou o ponto
-  createdAt?: string; // quando o backend recebeu o ponto
+  capturedAt: string;
+  createdAt?: string;
+  origin?: "realtime" | "batch";
 }
 
 export interface TelemetryDevice {
@@ -33,7 +34,7 @@ export interface CollectionPoint {
     city?: string;
     state?: string;
   };
-  location: { type: "Point"; coordinates: [number, number] }; // [lng, lat]
+  location: { type: "Point"; coordinates: [number, number] };
 }
 
 export interface Session {
@@ -91,11 +92,9 @@ export async function getDevices(token: string): Promise<TelemetryDevice[]> {
   if (!res.ok) throw new Error("Erro ao listar dispositivos");
   const data = await res.json();
   const list: TelemetryDevice[] = data.devices ?? [];
-  // pontos antigos podem não ter deviceId: normaliza para não quebrar a interface
   return list.map((d) => ({ ...d, deviceId: d.deviceId || "desconhecido", count: d.count ?? 0 }));
 }
 
-/** Retorna os pontos em ordem CRONOLÓGICA (capturedAt crescente). */
 export async function getTelemetry(
   token: string,
   id: string,

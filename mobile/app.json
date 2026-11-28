@@ -12,6 +12,7 @@
       "supportsTablet": true
     },
     "android": {
+      "package": "br.com.ecosinos.mobile",
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#ffffff"

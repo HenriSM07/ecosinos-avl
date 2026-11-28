@@ -3,7 +3,6 @@ import type { TelemetryPoint } from "@/lib/api";
 
 interface Props { points: TelemetryPoint[]; index: number; onSeek: (i: number) => void }
 
-/** Perfil de velocidade (km/h) ao longo do trajeto, com cursor na posição atual do replay. */
 export default function SpeedChart({ points, index, onSeek }: Props) {
   const W = 300, H = 64, PAD = 4;
   const n = points.length;

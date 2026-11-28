@@ -21,7 +21,11 @@ function isValidPoint(point: any): point is IncomingPoint {
   );
 }
 
-function toDocument(userId: string, point: IncomingPoint) {
+function toDocument(
+  userId: string,
+  point: IncomingPoint,
+  origin: "realtime" | "batch"
+) {
   return {
     device: userId,
     deviceId: point.deviceId ?? "desconhecido",
@@ -31,10 +35,10 @@ function toDocument(userId: string, point: IncomingPoint) {
     accuracy: point.accuracy ?? null,
     heading: point.heading ?? null,
     capturedAt: new Date(point.capturedAt),
+    origin,
   };
 }
 
-/** RF03: um ponto, enviado em tempo real pelo app mobile. */
 export const createTelemetryPoint = async (req: Request, res: Response) => {
   try {
     if (!isValidPoint(req.body)) {
@@ -44,7 +48,7 @@ export const createTelemetryPoint = async (req: Request, res: Response) => {
     }
 
     const saved = await TelemetryPoint.create(
-      toDocument(req.user._id, req.body)
+      toDocument(req.user._id, req.body, "realtime")
     );
     res.status(201).json(saved);
   } catch (error) {
@@ -52,7 +56,6 @@ export const createTelemetryPoint = async (req: Request, res: Response) => {
   }
 };
 
-/** RF04: sincronização em lote do buffer offline do app mobile. */
 export const createTelemetryBatch = async (req: Request, res: Response) => {
   try {
     const { points } = req.body;
@@ -69,7 +72,9 @@ export const createTelemetryBatch = async (req: Request, res: Response) => {
         .json({ message: "Todos os pontos precisam de lat, lng e capturedAt" });
     }
 
-    const docs = points.map((p: IncomingPoint) => toDocument(req.user._id, p));
+    const docs = points.map((p: IncomingPoint) =>
+      toDocument(req.user._id, p, "batch")
+    );
     const saved = await TelemetryPoint.insertMany(docs);
     res.status(201).json({ inserted: saved.length });
   } catch (error) {
@@ -77,15 +82,9 @@ export const createTelemetryBatch = async (req: Request, res: Response) => {
   }
 };
 
-/** Perfis que podem consultar a telemetria de qualquer dispositivo (os demais veem só a própria). */
 const canSeeAll = (req: Request) =>
   ["ADMIN", "COLETOR"].includes(req.user?.role);
 
-/**
- * RF06/RF07: histórico de posições para exibir no mapa/replay.
- * O parâmetro :deviceId aceita tanto o ID do usuário (campo `device`) quanto o ID de
- * instalação do aplicativo (campo `deviceId`). Query opcional: limit, from, to (datas ISO).
- */
 export const getTelemetryByDevice = async (req: Request, res: Response) => {
   try {
     const { deviceId } = req.params;
@@ -115,7 +114,6 @@ export const getTelemetryByDevice = async (req: Request, res: Response) => {
   }
 };
 
-/** Lista os dispositivos que já enviaram telemetria, para o painel web escolher qual exibir. */
 export const listTelemetryDevices = async (req: Request, res: Response) => {
   try {
     const match: any = canSeeAll(req) ? {} : { device: req.user._id };
